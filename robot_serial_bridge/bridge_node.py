@@ -19,6 +19,8 @@ class ArduinoSerialBridge(Node):
         # 모터 명령 각도를 받아올 토픽 구독자
         self.motor_sub = self.create_subscription(Int32, '/motor_cmd', self.motor_cmd_callback, 10)
 
+        self.current_target_angle =90
+
         # 2. 시리얼 포트 초기화 (오전 설정을 리눅스 환경에 맞게 매핑)
         try:
             self.py_serial = serial.Serial(port='/dev/ttyACM0', baudrate=9600, timeout=0.1)
@@ -68,14 +70,18 @@ class ArduinoSerialBridge(Node):
         target_angle = msg.data
 
         # 하드웨어 보호용 클리핑
-        target_angle = max(0,min(180,target_angle))
+        target_angle = max(30,min(150,target_angle))
+
+        self.current_target_angle = target_angle
 
         # 아두이노 규격 JSON 명령어 조립
         cmd_json = f'{{"angle_x":{target_angle}}}\n'
 
         try:
             self.py_serial.write(cmd_json.encode('utf-8'))
-            self.get_logger().info(f"ROS2->시리얼 모터 명령 송신 : {target_angle}도")
+            self.get_logger().info(f"ROS2->시리얼 모터 명령 송신 : {target_angle}도"
+                                   f"(현재 상태값 : {self.current_target_angle})"
+                                   )
         except Exception as e:
             self.get_logger().error(f'시리얼 송신 실패 : {e}')
 
